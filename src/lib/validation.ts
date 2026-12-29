@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PAYMENT_MODES } from "@/lib/constants";
+import { EXPENSE_PAYERS, PAYMENT_MODES } from "@/lib/constants";
 
 export const loginSchema = z.object({
   pin: z
@@ -150,4 +150,7 @@ export const createExpenseSchema = z.object({
     .max(120, "Place name is too long.")
     .optional()
     .transform((v) => (v && v.length > 0 ? v : undefined)),
+  paidBy: z.enum(EXPENSE_PAYERS, {
+    message: "Please choose who paid.",
+  }),
 });

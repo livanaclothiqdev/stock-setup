@@ -299,6 +299,18 @@ async function main() {
     }
   });
 
+  // 10b. Today's sales includes our newly created bills
+  await runCheck("GET /api/bills/today returns today's sales summary & bills", async () => {
+    const { res, json } = await api("/api/bills/today");
+    assert.equal(res.status, 200, json?.error);
+    assert.ok(Array.isArray(json.bills));
+    assert.ok(json.summary.totalSales >= 1450);
+    const ids = new Set(json.bills.map((b) => b.billId));
+    for (const id of createdBillIds) {
+      assert.ok(ids.has(id), `Expected ${id} in today's sales`);
+    }
+  });
+
   // 11. Bookkeeping create -> list -> delete
   let createdExpenseId = null;
   await runCheck("POST /api/expenses creates bookkeeping entry", async () => {
@@ -310,10 +322,12 @@ async function main() {
         amount: 350,
         shop: "Test Shop",
         place: "Alur",
+        paidBy: "Amal",
       }),
     });
     assert.equal(res.status, 201, json?.error);
     assert.equal(json.entry.amount, 350);
+    assert.equal(json.entry.paidBy, "Amal");
     createdExpenseId = json.entry.id;
   });
 

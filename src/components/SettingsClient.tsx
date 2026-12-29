@@ -8,12 +8,17 @@ import {
   CheckCircle2,
   Cloud,
   Database,
+  IndianRupee,
   RefreshCw,
   Trash2,
   XCircle,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { SUPPLIER_LOCATIONS } from "@/lib/constants";
+import {
+  EXPENSE_PAYERS,
+  SUPPLIER_LOCATIONS,
+  type ExpensePayer,
+} from "@/lib/constants";
 import {
   formatDateTime,
   formatINR,
@@ -42,20 +47,65 @@ interface ExpenseItem {
   amount: number;
   shop?: string;
   place?: string;
+  paidBy?: string;
 }
 
 interface ExpenseSummary {
   totalAll: number;
   totalThisMonth: number;
   count: number;
+  byPayer?: Record<string, number>;
+}
+
+interface TodayBillItem {
+  itemId: string;
+  name: string;
+  size: string;
+  color: string;
+  markedPrice: number;
+  discount: number;
+  finalSoldPrice: number;
+}
+
+interface TodayBill {
+  billId: string;
+  timestamp: string;
+  items: TodayBillItem[];
+  subtotal: number;
+  totalDiscount: number;
+  grandTotal: number;
+  paymentMode: "UPI" | "CASH" | "CARD";
+  customerName?: string;
+  customerMobile?: string;
+}
+
+interface TodaySalesSummary {
+  billCount: number;
+  itemCount: number;
+  totalSales: number;
+  totalDiscount: number;
+  totalProfit: number;
+  byPaymentMode: Record<string, number>;
 }
 
 export function SettingsClient() {
-  const [activeTab, setActiveTab] = useState<SettingsTab>("status");
+  const [activeTab, setActiveTab] = useState<SettingsTab>("bookkeeping");
 
   // Status state
   const [health, setHealth] = useState<HealthState | null>(null);
   const [checkingHealth, setCheckingHealth] = useState(false);
+
+  // Today's sales state
+  const [todaySales, setTodaySales] = useState<TodayBill[]>([]);
+  const [todaySummary, setTodaySummary] = useState<TodaySalesSummary>({
+    billCount: 0,
+    itemCount: 0,
+    totalSales: 0,
+    totalDiscount: 0,
+    totalProfit: 0,
+    byPaymentMode: { UPI: 0, CASH: 0, CARD: 0 },
+  });
+  const [loadingSales, setLoadingSales] = useState(false);
 
   // Bookkeeping state
   const [entries, setEntries] = useState<ExpenseItem[]>([]);
@@ -75,6 +125,7 @@ export function SettingsClient() {
   const [amount, setAmount] = useState("");
   const [shop, setShop] = useState("");
   const [place, setPlace] = useState("");
+  const [paidBy, setPaidBy] = useState<ExpensePayer>("Livana Account");
   const [saving, setSaving] = useState(false);
   const [formMsg, setFormMsg] = useState<{
     type: "success" | "error";
@@ -115,6 +166,20 @@ export function SettingsClient() {
     }
   }, []);
 
+  const loadTodaySales = useCallback(async () => {
+    setLoadingSales(true);
+    try {
+      const res = await fetch("/api/bills/today", { cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setTodaySales(data.bills || []);
+        if (data.summary) setTodaySummary(data.summary);
+      }
+    } finally {
+      setLoadingSales(false);
+    }
+  }, []);
+
   const loadExpenses = useCallback(async () => {
     setLoadingExpenses(true);
     try {
@@ -130,11 +195,14 @@ export function SettingsClient() {
   }, []);
 
   useEffect(() => {
-    checkHealth();
-  }, [checkHealth]);
+    if (activeTab === "status") {
+      checkHealth();
+    }
+  }, [activeTab, checkHealth]);
 
   useEffect(() => {
     if (activeTab !== "bookkeeping") return;
+    loadTodaySales();
     loadExpenses();
     fetch("/api/settings")
       .then((res) => (res.ok ? res.json() : null))
@@ -145,7 +213,7 @@ export function SettingsClient() {
         }
       })
       .catch(() => undefined);
-  }, [activeTab, loadExpenses]);
+  }, [activeTab, loadExpenses, loadTodaySales]);
 
   async function handleSaveExpense(e: React.FormEvent) {
     e.preventDefault();
@@ -172,6 +240,7 @@ export function SettingsClient() {
           amount: amtNum,
           shop: shop.trim() || undefined,
           place: place.trim() || undefined,
+          paidBy,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -243,21 +312,6 @@ export function SettingsClient() {
           <button
             type="button"
             role="tab"
-            aria-selected={activeTab === "status"}
-            onClick={() => setActiveTab("status")}
-            className={`min-h-[52px] rounded-xl flex items-center justify-center gap-2 text-[17px] font-extrabold transition-colors ${
-              activeTab === "status"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-700 hover:bg-white/50"
-            }`}
-          >
-            <Activity className="w-5 h-5" />
-            <span>System Status</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
             aria-selected={activeTab === "bookkeeping"}
             onClick={() => setActiveTab("bookkeeping")}
             className={`min-h-[52px] rounded-xl flex items-center justify-center gap-2 text-[17px] font-extrabold transition-colors ${
@@ -268,6 +322,21 @@ export function SettingsClient() {
           >
             <BookOpen className="w-5 h-5" />
             <span>Bookkeeping</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "status"}
+            onClick={() => setActiveTab("status")}
+            className={`min-h-[52px] rounded-xl flex items-center justify-center gap-2 text-[17px] font-extrabold transition-colors ${
+              activeTab === "status"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-700 hover:bg-white/50"
+            }`}
+          >
+            <Activity className="w-5 h-5" />
+            <span>System Status</span>
           </button>
         </div>
 
@@ -397,6 +466,140 @@ export function SettingsClient() {
           </div>
         ) : (
           <div className="space-y-5">
+            {/* Today's Sales Card */}
+            <div className="bg-white border-2 border-green-600 rounded-2xl p-4 space-y-4 shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-11 h-11 rounded-2xl bg-green-100 text-green-800 flex items-center justify-center shrink-0">
+                    <IndianRupee className="w-6 h-6" strokeWidth={2.5} />
+                  </div>
+                  <div>
+                    <h3 className="text-[20px] font-extrabold text-slate-900 leading-tight">
+                      Today&apos;s Sales
+                    </h3>
+                    <p className="text-[14px] text-slate-600">
+                      {todaySummary.billCount}{" "}
+                      {todaySummary.billCount === 1 ? "bill" : "bills"} ·{" "}
+                      {todaySummary.itemCount}{" "}
+                      {todaySummary.itemCount === 1 ? "piece" : "pieces"} sold
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={loadTodaySales}
+                  disabled={loadingSales}
+                  aria-label="Refresh today's sales"
+                  className="min-h-[42px] px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 flex items-center gap-1.5 text-[14px] font-bold shrink-0"
+                >
+                  <RefreshCw
+                    className={`w-4 h-4 ${loadingSales ? "animate-spin" : ""}`}
+                  />
+                  <span>Refresh</span>
+                </button>
+              </div>
+
+              <div className="flex items-baseline justify-between pt-2 border-t border-slate-100">
+                <span className="text-[16px] font-bold text-slate-600">
+                  Total Sold Today
+                </span>
+                <span className="text-[30px] font-extrabold text-green-800 leading-none">
+                  {formatINR(todaySummary.totalSales)}
+                </span>
+              </div>
+
+              {/* Payment mode breakdown */}
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { id: "UPI", label: "UPI" },
+                    { id: "CASH", label: "Cash" },
+                    { id: "CARD", label: "Card" },
+                  ] as const
+                ).map((mode) => (
+                  <div
+                    key={mode.id}
+                    className="rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-2 text-center"
+                  >
+                    <p className="text-[12px] font-bold text-slate-500">
+                      {mode.label}
+                    </p>
+                    <p className="text-[16px] font-extrabold text-slate-900">
+                      {formatINR(todaySummary.byPaymentMode[mode.id] || 0)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* List of today's bills */}
+              <div className="pt-2 border-t border-slate-200 space-y-2.5">
+                {loadingSales ? (
+                  <p className="text-center text-[16px] text-slate-500 py-4">
+                    Loading today&apos;s sales…
+                  </p>
+                ) : todaySales.length === 0 ? (
+                  <p className="text-center text-[16px] text-slate-500 py-4">
+                    No sales recorded today yet.
+                  </p>
+                ) : (
+                  <div className="space-y-3 max-h-[380px] overflow-y-auto pr-0.5">
+                    {todaySales.map((bill) => (
+                      <div
+                        key={bill.billId}
+                        className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-mono text-[14px] font-extrabold text-slate-800">
+                              {bill.billId}
+                            </p>
+                            <p className="text-[13px] text-slate-600">
+                              {formatDateTime(bill.timestamp)} ·{" "}
+                              <strong>{bill.paymentMode}</strong>
+                            </p>
+                            {(bill.customerName || bill.customerMobile) && (
+                              <p className="text-[13px] font-semibold text-slate-700">
+                                {[bill.customerName, bill.customerMobile]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </p>
+                            )}
+                          </div>
+                          <span className="text-[20px] font-extrabold text-green-800 shrink-0">
+                            {formatINR(bill.grandTotal)}
+                          </span>
+                        </div>
+
+                        <div className="border-t border-slate-200/80 pt-2 space-y-1">
+                          {bill.items.map((item) => (
+                            <div
+                              key={`${bill.billId}-${item.itemId}`}
+                              className="flex items-baseline justify-between gap-2 text-[14px]"
+                            >
+                              <span className="text-slate-800 truncate">
+                                <span className="font-mono font-bold text-slate-700">
+                                  {item.itemId}
+                                </span>{" "}
+                                {item.name} ({item.size})
+                              </span>
+                              <span className="font-bold text-slate-900 shrink-0">
+                                {formatINR(item.finalSoldPrice)}
+                              </span>
+                            </div>
+                          ))}
+                          {bill.totalDiscount > 0 && (
+                            <p className="text-[12px] font-semibold text-amber-800 pt-0.5">
+                              Discount applied: −{formatINR(bill.totalDiscount)}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
             {/* Bookkeeping Form */}
             <form
               onSubmit={handleSaveExpense}
@@ -544,6 +747,32 @@ export function SettingsClient() {
                 )}
               </div>
 
+              {/* Who Paid Chips */}
+              <div className="space-y-2">
+                <p className="text-[17px] font-bold text-slate-900">
+                  Who Paid *
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {EXPENSE_PAYERS.map((payer) => {
+                    const selected = paidBy === payer;
+                    return (
+                      <button
+                        key={payer}
+                        type="button"
+                        onClick={() => setPaidBy(payer)}
+                        className={`min-h-[48px] px-4 rounded-xl border-2 text-[16px] font-bold transition-colors ${
+                          selected
+                            ? "bg-green-700 border-green-700 text-white shadow-sm"
+                            : "bg-slate-50 border-slate-200 text-slate-800 hover:bg-slate-100"
+                        }`}
+                      >
+                        {payer}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <button
                 type="submit"
                 disabled={saving}
@@ -572,6 +801,28 @@ export function SettingsClient() {
                 </p>
               </div>
             </div>
+
+            {/* Paid By Breakdown */}
+            {summary.byPayer && Object.keys(summary.byPayer).length > 0 && (
+              <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5 shadow-sm">
+                <p className="text-[16px] font-extrabold text-slate-900">
+                  Paid By Breakdown
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(summary.byPayer).map(([payer, total]) => (
+                    <span
+                      key={payer}
+                      className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-[15px] font-bold"
+                    >
+                      {payer}:{" "}
+                      <span className="text-slate-950 font-extrabold">
+                        {formatINR(total)}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Recent Entries List */}
             <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
@@ -603,6 +854,11 @@ export function SettingsClient() {
                               {entry.shop ? ` · ${entry.shop}` : ""}
                               {entry.place ? ` · ${entry.place}` : ""}
                             </p>
+                            {entry.paidBy && (
+                              <span className="inline-block mt-1 px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-900 text-[13px] font-bold">
+                                Paid by {entry.paidBy}
+                              </span>
+                            )}
                           </div>
                           <p className="text-[20px] font-extrabold text-slate-900 shrink-0">
                             {formatINR(entry.amount)}

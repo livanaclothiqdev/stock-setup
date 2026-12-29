@@ -7,6 +7,7 @@ export interface IExpenseEntry {
   amount: number;
   shop?: string;
   place?: string;
+  paidBy?: string;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -38,6 +39,12 @@ const ExpenseEntrySchema = new Schema<IExpenseEntry>(
       type: String,
       trim: true,
       maxlength: 120,
+    },
+    paidBy: {
+      type: String,
+      trim: true,
+      maxlength: 60,
+      index: true,
     },
   },
   {

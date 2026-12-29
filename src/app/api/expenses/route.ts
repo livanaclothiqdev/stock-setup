@@ -22,12 +22,16 @@ export async function GET(request: NextRequest) {
     const currentMonthKey = getDateKeyIST().slice(0, 6); // YYYYMM
     let totalAll = 0;
     let totalThisMonth = 0;
+    const byPayer: Record<string, number> = {};
 
     const mapped = entries.map((entry) => {
       const amt = roundMoney(Number(entry.amount) || 0);
       totalAll += amt;
       if (getDateKeyIST(new Date(entry.date)).slice(0, 6) === currentMonthKey) {
         totalThisMonth += amt;
+      }
+      if (entry.paidBy) {
+        byPayer[entry.paidBy] = roundMoney((byPayer[entry.paidBy] || 0) + amt);
       }
       return {
         id: String(entry._id),
@@ -36,6 +40,7 @@ export async function GET(request: NextRequest) {
         amount: amt,
         shop: entry.shop,
         place: entry.place,
+        paidBy: entry.paidBy,
         createdAt: entry.createdAt,
       };
     });
@@ -46,6 +51,7 @@ export async function GET(request: NextRequest) {
         totalAll: roundMoney(totalAll),
         totalThisMonth: roundMoney(totalThisMonth),
         count: mapped.length,
+        byPayer,
       },
     });
   } catch (err) {
@@ -87,6 +93,7 @@ export async function POST(request: NextRequest) {
       name: data.name,
       date: entryDate,
       amount: roundMoney(data.amount),
+      paidBy: data.paidBy,
       ...(data.shop ? { shop: data.shop } : {}),
       ...(data.place ? { place: data.place } : {}),
     });
@@ -100,6 +107,7 @@ export async function POST(request: NextRequest) {
           amount: created.amount,
           shop: created.shop,
           place: created.place,
+          paidBy: created.paidBy,
           createdAt: created.createdAt,
         },
       },

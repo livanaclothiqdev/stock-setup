@@ -50,6 +50,16 @@ export const SUPPLIER_LOCATIONS = [
   "Other",
 ] as const;
 
+export const EXPENSE_PAYERS = [
+  "Babu",
+  "Aleena",
+  "Jolly",
+  "Amal",
+  "Livana Account",
+] as const;
+
+export type ExpensePayer = (typeof EXPENSE_PAYERS)[number];
+
 export const PAYMENT_MODES = [
   { id: "UPI", label: "PayApp / UPI" },
   { id: "CASH", label: "Cash" },

@@ -223,10 +223,12 @@ test("validation: createExpenseSchema validates bookkeeping entries", () => {
     amount: 4500,
     shop: "Lakshmi Textiles",
     place: "Kochi Broadway",
+    paidBy: "Aleena",
   });
   assert.equal(valid.success, true);
   assert.equal(valid.data.amount, 4500);
   assert.equal(valid.data.shop, "Lakshmi Textiles");
+  assert.equal(valid.data.paidBy, "Aleena");
 
   const optionalBlank = validation.createExpenseSchema.safeParse({
     name: "Carry Bags",
@@ -234,16 +236,29 @@ test("validation: createExpenseSchema validates bookkeeping entries", () => {
     amount: 250,
     shop: "   ",
     place: "",
+    paidBy: "Livana Account",
   });
   assert.equal(optionalBlank.success, true);
   assert.equal(optionalBlank.data.shop, undefined);
   assert.equal(optionalBlank.data.place, undefined);
+  assert.equal(optionalBlank.data.paidBy, "Livana Account");
 
   assert.equal(
     validation.createExpenseSchema.safeParse({
       name: "Bad Amount",
       date: "2026-12-29",
       amount: 0,
+      paidBy: "Babu",
+    }).success,
+    false
+  );
+
+  assert.equal(
+    validation.createExpenseSchema.safeParse({
+      name: "Bad Payer",
+      date: "2026-12-29",
+      amount: 100,
+      paidBy: "Someone Else",
     }).success,
     false
   );
