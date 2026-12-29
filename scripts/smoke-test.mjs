@@ -299,7 +299,38 @@ async function main() {
     }
   });
 
-  // 11. Logout clears cookie
+  // 11. Bookkeeping create -> list -> delete
+  let createdExpenseId = null;
+  await runCheck("POST /api/expenses creates bookkeeping entry", async () => {
+    const { res, json } = await api("/api/expenses", {
+      method: "POST",
+      body: JSON.stringify({
+        name: "Smoke Test Carry Bags",
+        date: "2026-12-29",
+        amount: 350,
+        shop: "Test Shop",
+        place: "Alur",
+      }),
+    });
+    assert.equal(res.status, 201, json?.error);
+    assert.equal(json.entry.amount, 350);
+    createdExpenseId = json.entry.id;
+  });
+
+  await runCheck("GET /api/expenses lists entry and summary", async () => {
+    const { res, json } = await api("/api/expenses");
+    assert.equal(res.status, 200, json?.error);
+    assert.ok(json.entries.some((e) => e.id === createdExpenseId));
+  });
+
+  await runCheck("DELETE /api/expenses/[id] removes test entry", async () => {
+    const { res } = await api(`/api/expenses/${encodeURIComponent(createdExpenseId)}`, {
+      method: "DELETE",
+    });
+    assert.equal(res.status, 200);
+  });
+
+  // 12. Logout clears cookie
   await runCheck("POST /api/auth/logout clears session", async () => {
     const { res } = await api("/api/auth/logout", { method: "POST" });
     assert.equal(res.status, 200);

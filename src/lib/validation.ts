@@ -120,3 +120,34 @@ export const updateSettingsSchema = z.object({
     )
     .max(60, "Too many options (max 60)."),
 });
+
+export const createExpenseSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Please enter what you spent on.")
+    .max(120, "Name is too long."),
+  date: z
+    .string()
+    .trim()
+    .refine((val) => !Number.isNaN(Date.parse(val)), {
+      message: "Please select a valid date.",
+    }),
+  amount: z.coerce
+    .number()
+    .finite("Enter a valid amount.")
+    .gt(0, "Amount must be greater than ₹0.")
+    .max(10000000, "Amount is too large."),
+  shop: z
+    .string()
+    .trim()
+    .max(120, "Shop name is too long.")
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+  place: z
+    .string()
+    .trim()
+    .max(120, "Place name is too long.")
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+});

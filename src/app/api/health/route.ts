@@ -9,11 +9,16 @@ export const maxDuration = 10;
  * - Called once daily by Vercel Cron (0 4 * * * = 9:30 AM IST) to prevent
  *   MongoDB Atlas M0 free tier from auto-pausing after 60 days of inactivity.
  * - Called silently once when the app opens to pre-warm the DB connection
- *   before the user submits stock or scans a barcode.
+ *   and by Settings -> System Status to show Vercel & MongoDB status.
  *
- * Intentionally returns no internal details, URIs, or stack traces.
+ * Intentionally returns no secrets, URIs, or stack traces.
  */
 export async function GET() {
+  const isVercel = process.env.VERCEL === "1";
+  const environment = process.env.VERCEL_ENV || (process.env.NODE_ENV === "production" ? "production" : "development");
+  const region = process.env.VERCEL_REGION || undefined;
+  const timestamp = new Date().toISOString();
+
   try {
     const latencyMs = await pingDatabase();
     return NextResponse.json(
@@ -21,6 +26,10 @@ export async function GET() {
         status: "ok",
         db: "connected",
         latencyMs,
+        hosting: isVercel ? "vercel" : "local",
+        environment,
+        region,
+        timestamp,
       },
       {
         status: 200,
@@ -35,6 +44,10 @@ export async function GET() {
       {
         status: "degraded",
         db: "disconnected",
+        hosting: isVercel ? "vercel" : "local",
+        environment,
+        region,
+        timestamp,
       },
       {
         status: 503,

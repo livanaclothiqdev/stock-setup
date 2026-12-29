@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { LogOut, PackagePlus, ScanBarcode } from "lucide-react";
+import { LogOut, PackagePlus, ScanBarcode, Settings } from "lucide-react";
 import { DbPrewarmer } from "@/components/DbPrewarmer";
 import { STORE_LOCATION, STORE_NAME } from "@/lib/constants";
 
@@ -19,6 +19,7 @@ export function AppShell({ children, headerAction }: AppShellProps) {
 
   const isStock = pathname === "/" || pathname.startsWith("/stock");
   const isBilling = pathname.startsWith("/billing");
+  const isSettings = pathname.startsWith("/settings");
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -66,34 +67,46 @@ export function AppShell({ children, headerAction }: AppShellProps) {
         {children}
       </main>
 
-      {/* Persistent oversized two-tab bottom navigation */}
+      {/* Persistent oversized bottom navigation */}
       <nav
         aria-label="Main navigation"
         className="print-hide fixed bottom-0 inset-x-0 z-40 bg-white border-t-2 border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]"
       >
-        <div className="max-w-xl mx-auto grid grid-cols-2 gap-2 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <div className="max-w-xl mx-auto grid grid-cols-3 gap-2 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <Link
             href="/"
-            className={`min-h-[60px] rounded-xl flex items-center justify-center gap-2.5 px-3 text-[18px] font-extrabold transition-colors ${
+            className={`min-h-[62px] rounded-xl flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 px-2 text-[15px] sm:text-[17px] font-extrabold transition-colors leading-tight ${
               isStock
                 ? "bg-green-700 text-white shadow-sm"
                 : "bg-slate-100 text-slate-700 hover:bg-slate-200"
             }`}
           >
-            <PackagePlus className="w-6 h-6 shrink-0" strokeWidth={2.5} />
+            <PackagePlus className="w-6 h-6 shrink-0" strokeWidth={2.4} />
             <span>Add Stock</span>
           </Link>
 
           <Link
             href="/billing"
-            className={`min-h-[60px] rounded-xl flex items-center justify-center gap-2.5 px-3 text-[18px] font-extrabold transition-colors ${
+            className={`min-h-[62px] rounded-xl flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 px-2 text-[15px] sm:text-[17px] font-extrabold transition-colors leading-tight ${
               isBilling
                 ? "bg-blue-700 text-white shadow-sm"
                 : "bg-slate-100 text-slate-700 hover:bg-slate-200"
             }`}
           >
-            <ScanBarcode className="w-6 h-6 shrink-0" strokeWidth={2.5} />
-            <span>Sales / Billing</span>
+            <ScanBarcode className="w-6 h-6 shrink-0" strokeWidth={2.4} />
+            <span>Billing</span>
+          </Link>
+
+          <Link
+            href="/settings"
+            className={`min-h-[62px] rounded-xl flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 px-2 text-[15px] sm:text-[17px] font-extrabold transition-colors leading-tight ${
+              isSettings
+                ? "bg-slate-900 text-white shadow-sm"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`}
+          >
+            <Settings className="w-6 h-6 shrink-0" strokeWidth={2.4} />
+            <span>Settings</span>
           </Link>
         </div>
       </nav>

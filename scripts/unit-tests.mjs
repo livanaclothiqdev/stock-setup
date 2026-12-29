@@ -216,6 +216,39 @@ test("validation: updateSettingsSchema validates allowed fields", () => {
   );
 });
 
+test("validation: createExpenseSchema validates bookkeeping entries", () => {
+  const valid = validation.createExpenseSchema.safeParse({
+    name: "Cotton Kurti Bundle",
+    date: "2026-12-29",
+    amount: 4500,
+    shop: "Lakshmi Textiles",
+    place: "Kochi Broadway",
+  });
+  assert.equal(valid.success, true);
+  assert.equal(valid.data.amount, 4500);
+  assert.equal(valid.data.shop, "Lakshmi Textiles");
+
+  const optionalBlank = validation.createExpenseSchema.safeParse({
+    name: "Carry Bags",
+    date: "2026-12-29",
+    amount: 250,
+    shop: "   ",
+    place: "",
+  });
+  assert.equal(optionalBlank.success, true);
+  assert.equal(optionalBlank.data.shop, undefined);
+  assert.equal(optionalBlank.data.place, undefined);
+
+  assert.equal(
+    validation.createExpenseSchema.safeParse({
+      name: "Bad Amount",
+      date: "2026-12-29",
+      amount: 0,
+    }).success,
+    false
+  );
+});
+
 test("utils: normalizeItemId, roundMoney, formatINR, getDateKeyIST", () => {
   assert.equal(utils.normalizeItemId(" lc 1042 "), "LC1042");
   assert.equal(utils.roundMoney(199.996), 200);
