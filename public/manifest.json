@@ -1,0 +1,18 @@
+{
+  "name": "Livana Clothiq POS & Inventory",
+  "short_name": "Livana POS",
+  "description": "Private barcode inventory and billing app for Livana Clothiq, Alur, Kodakara.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8f9fa",
+  "theme_color": "#15803d",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
