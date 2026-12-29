@@ -37,7 +37,10 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
     cached.promise = mongoose
       .connect(uri, {
         bufferCommands: false,
-        maxPoolSize: 10,
+        maxPoolSize: 5,
+        minPoolSize: 0,
+        maxIdleTimeMS: 60000,
+        connectTimeoutMS: 10000,
         serverSelectionTimeoutMS: 10000,
       })
       .catch((err) => {
@@ -54,4 +57,20 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
   }
 
   return cached.conn;
+}
+
+/**
+ * Lightweight MongoDB ping reusing the cached serverless connection.
+ * Used by /api/health to keep Atlas M0 active and pre-warm cold connections
+ * without scanning any collections.
+ */
+export async function pingDatabase(): Promise<number> {
+  const start = Date.now();
+  const conn = await connectToDatabase();
+  const db = conn.connection.db;
+  if (!db) {
+    throw new Error("Database handle unavailable.");
+  }
+  await db.admin().command({ ping: 1 });
+  return Date.now() - start;
 }

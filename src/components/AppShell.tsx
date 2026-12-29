@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { LogOut, PackagePlus, ScanBarcode } from "lucide-react";
+import { DbPrewarmer } from "@/components/DbPrewarmer";
 import { STORE_LOCATION, STORE_NAME } from "@/lib/constants";
 
 interface AppShellProps {
@@ -32,6 +33,7 @@ export function AppShell({ children, headerAction }: AppShellProps) {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f8f9fa]">
+      <DbPrewarmer />
       {/* Compact high-contrast header */}
       <header className="print-hide sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3">
         <div className="max-w-xl mx-auto flex items-center justify-between gap-3">

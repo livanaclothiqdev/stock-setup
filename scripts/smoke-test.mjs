@@ -136,6 +136,14 @@ async function main() {
     process.exit(1);
   }
 
+  // 0. Health check / MongoDB ping
+  await runCheck("GET /api/health confirms MongoDB connection", async () => {
+    const { res, json } = await api("/api/health");
+    assert.equal(res.status, 200, json?.db || "Database health check failed");
+    assert.equal(json.status, "ok");
+    assert.equal(json.db, "connected");
+  });
+
   // 1. Auth gate blocks unauthenticated requests
   await runCheck("Unauthenticated GET /api/bills/recent returns 401", async () => {
     const { res } = await api("/api/bills/recent");

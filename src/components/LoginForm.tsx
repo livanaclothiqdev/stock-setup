@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, AlertCircle, Delete } from "lucide-react";
+import { DbPrewarmer } from "@/components/DbPrewarmer";
 import { STORE_LOCATION, STORE_NAME } from "@/lib/constants";
 
 export function LoginForm() {
@@ -62,6 +63,7 @@ export function LoginForm() {
 
   return (
     <div className="min-h-screen bg-[#f8f9fa] flex flex-col items-center justify-center px-4 py-8">
+      <DbPrewarmer />
       <div className="w-full max-w-sm bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-6">
         <div className="text-center space-y-1.5">
           <div className="w-16 h-16 mx-auto rounded-2xl bg-green-700 text-white flex items-center justify-center shadow-sm">
